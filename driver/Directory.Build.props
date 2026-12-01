@@ -1,0 +1,14 @@
+<Project>
+  <!-- Use the NuGet WDK/SDK when driver\packages has been restored (see packages.config);
+       otherwise the installed WDK is used.
+       melobuds fork: VS 2022 (17.x) needs the 10.0.26100.6584 packages (packages.vs17.config),
+       because 10.0.28000 only carries build tasks for VS 18. -->
+  <PropertyGroup>
+    <WdkNuGetDir>$(MSBuildThisFileDirectory)packages\</WdkNuGetDir>
+    <WdkNuGetVersion Condition="'$(WdkNuGetVersion)' == '' and '$(VisualStudioVersion)' == '17.0'">10.0.26100.6584</WdkNuGetVersion>
+    <WdkNuGetVersion Condition="'$(WdkNuGetVersion)' == ''">10.0.28000.2526</WdkNuGetVersion>
+  </PropertyGroup>
+  <Import Project="$(WdkNuGetDir)Microsoft.Windows.WDK.x64.$(WdkNuGetVersion)\build\native\Microsoft.Windows.WDK.x64.props" Condition="Exists('$(WdkNuGetDir)Microsoft.Windows.WDK.x64.$(WdkNuGetVersion)\build\native\Microsoft.Windows.WDK.x64.props') and '$(Platform)' == 'x64'" />
+  <Import Project="$(WdkNuGetDir)Microsoft.Windows.SDK.CPP.x64.$(WdkNuGetVersion)\build\native\Microsoft.Windows.SDK.cpp.x64.props" Condition="Exists('$(WdkNuGetDir)Microsoft.Windows.SDK.CPP.x64.$(WdkNuGetVersion)\build\native\Microsoft.Windows.SDK.cpp.x64.props') and '$(Platform)' == 'x64'" />
+  <Import Project="$(WdkNuGetDir)Microsoft.Windows.SDK.CPP.$(WdkNuGetVersion)\build\native\Microsoft.Windows.SDK.cpp.props" Condition="Exists('$(WdkNuGetDir)Microsoft.Windows.SDK.CPP.$(WdkNuGetVersion)\build\native\Microsoft.Windows.SDK.cpp.props')" />
+</Project>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>budpanel</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  budpanel banner: the program's own tray panel (captures of the Geral and Som tabs, panel-*.png)
+  over a live sound wave and floating light, animated with GSAP.
+  banner.html          -> 1280 x 640 banner (README / social preview)
+  banner.html?icon     -> 512 x 512 repository icon
+  ?still               -> the end of the intro, no motion (used for the PNG exports)
+  Re-capture the panel with the app open (Geral / Som tabs) to refresh panel-geral.png / panel-som.png.
+-->
+<style>
+  :root { --y: #FFC20E; --bg: #0B0B0F; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: var(--bg); overflow: hidden; }
+  body { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: #fff; }
+  #stage { position: relative; width: 1280px; height: 640px; overflow: hidden;
+           background: radial-gradient(900px 560px at 76% 46%, #2b2209 0%, #15110a 40%, var(--bg) 74%); }
+  #art { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .copy { position: absolute; left: 84px; top: 0; bottom: 0; width: 600px; display: flex; flex-direction: column;
+          justify-content: center; gap: 22px; z-index: 2; }
+  .kicker { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; letter-spacing: .14em;
+            text-transform: uppercase; color: var(--y); font-weight: 600; }
+  .kicker i { width: 9px; height: 9px; border-radius: 50%; background: #3CCB7F; box-shadow: 0 0 14px #3CCB7F; }
+  h1 { font-size: 104px; line-height: .95; font-weight: 800; letter-spacing: -.035em; }
+  h1 span { color: var(--y); }
+  .lead { font-size: 27px; line-height: 1.35; color: #d8d8de; max-width: 540px; }
+  .lead b { color: #fff; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+  .chip { padding: 10px 18px; border-radius: 999px; font-size: 19px; font-weight: 600;
+          background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+  .chip.hi { background: var(--y); color: #121212; border-color: var(--y); }
+  .ver { position: absolute; right: 44px; bottom: 34px; z-index: 2; font-size: 18px; color: #9a9aa3; letter-spacing: .04em; }
+  .ver b { color: var(--y); }
+  .shots { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .shot { position: absolute; width: 300px; border-radius: 10px; clip-path: inset(1px round 9px);
+          box-shadow: 0 30px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06); }
+  #shotGeral { left: 770px; top: 56px; }
+  #shotSom { left: 940px; top: 34px; filter: brightness(.82); }
+  body.icon .shots #shotSom { display: none; }
+  body.icon .shots #shotGeral { left: 141px; top: 28px; width: 230px; }
+  body.icon #stage { width: 512px; height: 512px; border-radius: 112px;
+                     background: radial-gradient(400px 400px at 50% 42%, #3a2e08 0%, #17130a 52%, #0b0b0f 100%); }
+  body.icon .copy, body.icon .ver { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="art" viewBox="0 0 1280 640" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="chrome" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#3f4146"/><stop offset=".16" stop-color="#e9eaee"/>
+        <stop offset=".34" stop-color="#7d8086"/><stop offset=".5" stop-color="#ffffff"/>
+        <stop offset=".68" stop-color="#5f6268"/><stop offset=".84" stop-color="#d6d7dc"/>
+        <stop offset="1" stop-color="#34363b"/>
+      </linearGradient>
+      <linearGradient id="chromeV" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".12" stop-color="#fff" stop-opacity=".35"/>
+        <stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".86" stop-color="#000" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".35"/>
+      </linearGradient>
+      <radialGradient id="body" cx=".35" cy=".28" r=".85">
+        <stop offset="0" stop-color="#4a4a52"/><stop offset=".35" stop-color="#232328"/><stop offset="1" stop-color="#0c0c0f"/>
+      </radialGradient>
+      <linearGradient id="stemBody" x1="0" x2="1">
+        <stop offset="0" stop-color="#0b0b0e"/><stop offset=".45" stop-color="#26262c"/><stop offset="1" stop-color="#0b0b0e"/>
+      </linearGradient>
+      <radialGradient id="tip" cx=".4" cy=".35" r=".8">
+        <stop offset="0" stop-color="#3a3a40"/><stop offset=".55" stop-color="#18181c"/><stop offset="1" stop-color="#08080a"/>
+      </radialGradient>
+      <radialGradient id="rimLight" cx=".85" cy=".2" r=".6">
+        <stop offset="0" stop-color="#FFC20E" stop-opacity=".5"/><stop offset="1" stop-color="#FFC20E" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="caseBody" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#5b5c63"/><stop offset=".35" stop-color="#3a3b41"/><stop offset="1" stop-color="#17171b"/>
+      </linearGradient>
+      <linearGradient id="caseSheen" x1="0" x2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".22" stop-color="#fff" stop-opacity=".16"/>
+        <stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="lid" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stop-color="#2a2b30"/><stop offset="1" stop-color="#4a4b52"/>
+      </linearGradient>
+      <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#FFC20E" stop-opacity=".32"/><stop offset="1" stop-color="#FFC20E" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="grille" width="5" height="5" patternUnits="userSpaceOnUse">
+        <circle cx="2.5" cy="2.5" r="1.1" fill="#4d4d55"/>
+      </pattern>
+
+    </defs>
+
+    <circle id="glowDot" cx="985" cy="300" r="330" fill="url(#glow)"/>
+    <g id="dust"></g>
+    <path id="wave2" fill="none" stroke="#ffd65a" stroke-opacity=".25" stroke-width="2"/>
+    <path id="wave1" fill="none" stroke="#FFC20E" stroke-opacity=".9" stroke-width="2.4"/>
+  </svg>
+
+  <!-- the program itself: captures of the tray panel (Geral and Som tabs) -->
+  <div class="shots">
+    <img id="shotSom" class="shot" src="panel-som.png" alt="Painel do budpanel, aba Som">
+    <img id="shotGeral" class="shot" src="panel-geral.png" alt="Painel do budpanel, aba Geral">
+  </div>
+
+  <div class="copy">
+    <div class="kicker"><i></i>Windows 11 · QCY e Baseus</div>
+    <h1>Bud<span>Panel</span></h1>
+    <p class="lead">Painel na bandeja com <b>LDAC até 96&nbsp;kHz</b>, sem desligar o <b>Secure Boot</b>, e os ajustes do app QCY no PC.</p>
+    <div class="chips">
+      <span class="chip hi">LDAC 96 kHz · 990 kbps</span>
+      <span class="chip">AAC · SBC</span>
+      <span class="chip">Controle de ruído</span>
+      <span class="chip">Equalizador</span>
+    </div>
+  </div>
+  <div class="ver">v<b>2.3.0</b> · estável · github.com/pfeihmartins/budpanel</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script>
+const iconMode = location.search.includes('icon');
+const still = location.search.includes('still');
+if (iconMode) {
+  document.body.classList.add('icon');
+  document.documentElement.style.background = 'transparent';
+  document.body.style.background = 'transparent';
+}
+const svg = document.getElementById('art');
+const $ = id => document.getElementById(id);
+
+// layout: banner (right half) or icon (centred)
+const L = iconMode
+  ? { view: '0 0 512 512', glow: [256, 240, 250], caseT: [36, 250, 1.0], budL: [56, 10, 0.66, -10], budR: [270, -4, 0.66, 10],
+      wave: [0, 512, 472, 10], W: 512, H: 512 }
+  : { view: '0 0 1280 640', glow: [985, 300, 330], caseT: [770, 300, 1.05], budL: [790, 40, 0.86, -10], budR: [1035, 16, 0.86, 10],
+      wave: [0, 1280, 586, 16], W: 1280, H: 640 };
+svg.setAttribute('viewBox', L.view);
+$('glowDot').setAttribute('cx', L.glow[0]); $('glowDot').setAttribute('cy', L.glow[1]); $('glowDot').setAttribute('r', L.glow[2]);
+gsap.set('#shotSom', { rotation: 6, transformOrigin: '50% 100%' });
+gsap.set('#shotGeral', { rotation: -3, transformOrigin: '50% 100%' });
+
+// floating light
+const dust = $('dust');
+for (let i = 0; i < (iconMode ? 40 : 110); i++) {
+  const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  c.setAttribute('cx', (iconMode ? Math.random() : 0.45 + Math.random() * 0.55) * L.W);
+  c.setAttribute('cy', Math.random() * L.H);
+  c.setAttribute('r', 0.6 + Math.random() * 1.6);
+  c.setAttribute('fill', '#FFC20E');
+  c.setAttribute('opacity', 0.15 + Math.random() * 0.45);
+  dust.appendChild(c);
+  if (!still) gsap.to(c, { y: -20 - Math.random() * 40, opacity: 0, duration: 4 + Math.random() * 5, repeat: -1, delay: Math.random() * 4, ease: 'none' });
+}
+
+// sound wave
+function wave(t) {
+  const [x0, x1, yb, amp] = L.wave;
+  for (const [id, k] of [['wave1', 0], ['wave2', 1]]) {
+    let d = '';
+    for (let i = 0; i <= 160; i++) {
+      const u = i / 160, x = x0 + (x1 - x0) * u, env = Math.sin(Math.PI * u) ** 1.4;
+      const y = yb + env * amp * (1 - k * 0.3) * (Math.sin(u * 14 + t * 2.4 + k) + 0.45 * Math.sin(u * 37 - t * 3.1 + k));
+      d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    $(id).setAttribute('d', d);
+  }
+}
+
+// intro, then a gentle float
+const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+// the panels rise from below, decelerating, as the real flyout does
+tl.from('#shotSom', { y: 700, duration: 1.0, ease: 'expo.out' }, 0.1)
+  .from('#shotGeral', { y: 700, duration: 1.0, ease: 'expo.out' }, 0.25);
+if (!iconMode) {
+  tl.from('.kicker', { y: 18, opacity: 0, duration: 0.7 }, 0.2)
+    .from('h1', { y: 28, opacity: 0, duration: 0.9 }, 0.3)
+    .from('.lead', { y: 22, opacity: 0, duration: 0.8 }, 0.5)
+    .from('.chip', { y: 16, opacity: 0, duration: 0.6, stagger: 0.08 }, 0.7)
+    .from('.ver', { opacity: 0, duration: 0.8 }, 1.0);
+}
+if (still) {
+  tl.progress(1);
+  wave(1.7);
+} else {
+  gsap.to('#shotGeral', { y: '-=8', duration: 3.2, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 1.4 });
+  gsap.to('#shotSom', { y: '+=8', duration: 3.6, yoyo: true, repeat: -1, ease: 'sine.inOut', delay: 1.4 });
+  gsap.to('#glowDot', { opacity: 0.6, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  gsap.ticker.add(t => wave(t));
+}
+tl.eventCallback('onComplete', () => { document.title = 'ready'; });
+</script>
+</body>
+</html>

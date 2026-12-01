@@ -1,0 +1,47 @@
+﻿BudPanel — controle de fones no Windows
+==================================================
+
+O que é
+  Um ícone da QCY na bandeja do Windows (seta ^) com:
+  - bateria dos fones e do estojo;
+  - troca de codec AAC / SBC / LDAC (até 96 kHz) com um clique, sem reiniciar;
+  - efeitos sonoros, controle de ruído com cenas e intensidade, equilíbrio, equalizador
+    personalizado, modo jogo e detecção de uso — os mesmos ajustes do app da QCY;
+  - espectro ao vivo do que está tocando.
+  O LDAC funciona com o Secure Boot ligado: não instala driver de kernel nosso.
+
+Requisitos
+  - Windows 11 64 bits.
+  - Fones QCY MeloBuds Pro ou Baseus Bass EP10 Pro pareados no Windows (o app encontra os fones pareados sozinho).
+  - Para o LDAC, além disso:
+      * rádio Bluetooth Intel AX201 (USB VID_8087 PID_0026) — é o que vem em muitos notebooks
+        Intel de 11ª/12ª geração. Em outro rádio o LDAC não funciona; o resto sim;
+      * FxSound instalado (gratuito, fxsound.com): o LDAC toca pela saída de som dele.
+
+Instalar
+  1. Pareie os fones em Configurações > Bluetooth.
+  2. Clique duas vezes em Instalar.cmd e aceite o pedido de administrador.
+  3. O ícone da QCY aparece na bandeja. Clique com o botão esquerdo para abrir o painel.
+  A instalação vai para "C:\Program Files\QCY MeloBuds" e mostra o que faltar na máquina.
+
+Usar
+  - AAC é o padrão. Escolha LDAC no painel quando quiser mais qualidade.
+  - No LDAC, o Bluetooth do Windows fica desligado (o rádio passa para o LDAC) e a saída de
+    som aparece como "Fones de ouvido (QCY MeloBuds Pro · LDAC)". Volte ao AAC para usar
+    outros aparelhos Bluetooth do Windows.
+  - O LDAC desliga a conexão dupla dos fones (o celular desconecta); ela volta ao sair do LDAC.
+  - Feche o app QCY no celular antes de ajustar pelo PC: os fones atendem um app por vez.
+
+Desinstalar
+  "C:\Program Files\QCY MeloBuds\Desinstalar.cmd" (ou o desta pasta). Volta tudo como era:
+  driver Intel no rádio, offload de áudio da Intel religado, certificado e tarefas removidos.
+
+O que o instalador muda no sistema
+  - Confia no certificado público "melobuds-ldac WinUSB (local, key destroyed)" para registrar
+    o pacote do rádio (o driver em si é o WinUSB da Microsoft; a chave que assinou foi apagada).
+  - Desliga o offload de áudio Bluetooth da Intel, se existir (o desinstalador religa).
+  - Cria 3 tarefas agendadas em "\QCY MeloBuds" que rodam como sistema e podem ser iniciadas
+    pelo usuário: é o que permite trocar o codec sem pedir administrador.
+  - Dados e logs: C:\ProgramData\LdacA2dp.
+
+Uso pessoal. LDAC (libldac, AOSP) e BTstack (bluekitchen, licença não comercial).

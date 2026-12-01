@@ -1,0 +1,20 @@
+build/
+ui/**/bin/
+ui/**/obj/
+*.user
+.vs/
+captures/
+btp/
+__pycache__/
+driver/packages/
+
+# melobuds fork: generated per machine by usermode/winusb-intel/sign-winusb-inf.ps1
+usermode/winusb-intel/*.cat
+usermode/winusb-intel/*.cer
+usermode/qcy/*.apk
+
+# QCY's own icon, taken from the user's APK for personal use: not redistributed
+usermode/tray/qcy.ico
+
+# installation packages (package\Build-Package.ps1)
+dist/

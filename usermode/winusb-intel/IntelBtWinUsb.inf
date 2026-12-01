@@ -1,0 +1,42 @@
+;
+; IntelBtWinUsb.inf - puts the inbox Microsoft WinUSB driver on the Intel AX201 Bluetooth
+; radio (USB\VID_8087&PID_0026) so BTstack can drive it from user space (LDAC mode).
+;
+; No driver binary of ours: winusb.sys is Microsoft's own, signed, so Secure Boot stays on.
+; The catalog is signed by sign-winusb-inf.ps1 with a key that is deleted right after
+; signing. The package is only used through radio-mode.ps1, which forces it on the radio
+; and puts the Intel driver back afterwards.
+;
+[Version]
+Signature   = "$Windows NT$"
+Class       = USBDevice
+ClassGuid   = {88BAE032-5A81-49f0-BC3D-A4FF138216D6}
+Provider    = %Provider%
+CatalogFile = IntelBtWinUsb.cat
+DriverVer   = 11/27/2026,1.0.0.0
+PnpLockdown = 1
+
+[Manufacturer]
+%Provider% = Devices,NTamd64
+
+[Devices.NTamd64]
+%DeviceName% = Radio_Install, USB\VID_8087&PID_0026
+
+[Radio_Install]
+Include = winusb.inf
+Needs   = WINUSB.NT
+
+[Radio_Install.Services]
+Include = winusb.inf
+Needs   = WINUSB.NT.Services
+
+[Radio_Install.HW]
+AddReg = Radio_AddReg
+
+[Radio_AddReg]
+; our own interface GUID too, so tools can find the radio while it is in LDAC mode
+HKR,,DeviceInterfaceGUIDs,0x10000,"{6a3f1c52-8e0b-4f5d-9a77-2b1c0d4e7f31}"
+
+[Strings]
+Provider   = "melobuds-ldac (local)"
+DeviceName = "Intel Bluetooth - modo LDAC (WinUSB)"
