@@ -6,7 +6,7 @@ Controle os **QCY MeloBuds Pro** e **Baseus Bass EP10 Pro** pela bandeja do Wind
 
 O perfil Baseus oferece controle de ruído experimental por Bluetooth LE. Os recursos de codec, equalização e LDAC descritos abaixo são do perfil QCY. [Detalhes do suporte Baseus](docs/baseus-ep10-pro.md)
 
-Versão estável atual: **2.3.0** · [Releases](https://github.com/pfeihmartins/budpanel/releases) · [CHANGELOG](CHANGELOG.md) · Licença Apache-2.0 (com componentes de terceiros, ver [NOTICE](NOTICE))
+Versão estável atual: **2.3.1** · [Releases](https://github.com/pfeihmartins/budpanel/releases) · [CHANGELOG](CHANGELOG.md) · Licença Apache-2.0 (com componentes de terceiros, ver [NOTICE](NOTICE))
 
 ---
 
@@ -41,7 +41,7 @@ Em outro rádio Bluetooth, o LDAC não fica disponível. O painel, a bateria, os
 ## Instalar
 
 1. Pareie os fones em **Configurações › Bluetooth**.
-2. Baixe o [instalador para Windows x64](https://github.com/pfeihmartins/budpanel/releases/download/v2.3.0/BudPanel-2.3.0-Setup.exe) e abra o arquivo.
+2. Baixe o [instalador para Windows x64](https://github.com/pfeihmartins/budpanel/releases/download/v2.3.1/BudPanel-2.3.1-Setup.exe) e abra o arquivo.
 3. Aceite o pedido de administrador, escolha a pasta do painel e os atalhos que deseja criar e clique em **Instalar**.
 
 Os componentes de Bluetooth ficam em `C:\Program Files\QCY MeloBuds` e os dados em `C:\ProgramData\LdacA2dp`. Para desinstalar, procure **BudPanel** em Aplicativos instalados do Windows.
@@ -60,7 +60,7 @@ O que o instalador muda no sistema:
 - **Bluetooth do Windows no LDAC:** o computador tem um rádio só, e no LDAC ele passa para o nosso serviço. O Bluetooth do Windows some até você voltar ao AAC. Mouse e teclado com receptor USB próprio não são afetados.
 - **Celular no LDAC:** o firmware dos fones desliga a **conexão dupla** quando o LDAC deles é ligado, então o celular desconecta. O app guarda como ela estava e a religa ao sair do LDAC.
 - **Ajustes pelo PC:** os fones aceitam **um app por vez** por BLE. Feche o app QCY no celular antes de ajustar pelo PC.
-- **Estojo:** a carga do estojo não aparece porque esses fones não a informam (o campo vem sempre zerado).
+- **Estojo:** o perfil QCY mostra apenas a bateria dos fones esquerdo e direito.
 
 ## Como funciona
 

@@ -2,6 +2,11 @@
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## 2.3.1
+
+- O painel QCY mostra a carga dos fones esquerdo e direito.
+- O perfil Baseus exibe o espectro de áudio e reúne ajustes de LDAC, modo jogo, áudio espacial e gestos. A bateria do estojo aparece no rodapé.
+
 ## 2.3.0 — BudPanel
 
 - Identidade BudPanel no painel e no instalador.

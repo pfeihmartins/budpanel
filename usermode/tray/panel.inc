@@ -372,7 +372,7 @@ enum Hit {
     hEq0, hEq1, hEq2, hEq3, hEq4, hEq5, hEq6, hEqCustom, hAncOn, hAncTrans, hAncOff,
     hScene0, hScene1, hScene2, hScene3, hScene4, hVocal, hBalReset, hSlIntensity, hSlTrans, hSlBalance,
     hSlCustom0, hSlCustom1, hSlCustom2, hSlCustom3, hSlCustom4, hSlCustom5, hSlCustom6, hSlCustom7, hSlCustom8, hSlCustom9,
-    hCustBack, hCustZero, hCustApply, hSettings, hShortcutFirst, hShortcutLast = hShortcutFirst + shortcuts::CycleNoise, hStartup, hRefresh, hClose, hBaseus, hBaseusRefresh, hBaseusOff, hBaseusOn, hBaseusTrans, hModels, hQcyModel, hBaseusScenes, hBaseusHome, hBaseusSceneFirst, hBaseusSceneLast = hBaseusSceneFirst + 8
+    hCustBack, hCustZero, hCustApply, hSettings, hShortcutFirst, hShortcutLast = hShortcutFirst + shortcuts::CycleNoise, hStartup, hRefresh, hClose, hBaseus, hBaseusRefresh, hBaseusOff, hBaseusOn, hBaseusTrans, hModels, hQcyModel, hBaseusScenes, hBaseusHome, hBaseusSceneFirst, hBaseusSceneLast = hBaseusSceneFirst + 8, hBaseusExtras, hEpGame, hEpLdac, hEpSpatial, hEpSpatialLast = hEpSpatial + 3, hEpGesture, hEpGestureLast = hEpGesture + 7
 };
 static bool modal = false;   // a question box is up: losing focus must not close the panel
 static bool demo = false;     // --show <page> demo: full batteries, for screenshots
@@ -838,7 +838,7 @@ static int animDir = 1;           // +1 the new page comes from the right, -1 fr
 static float indFrom = 0, indTo = 0;
 static const float kAnimMs = 240;
 
-static int TabIndex(int t) { return (t == 0 || t == 5) ? 0 : (t == 3 || t == 6) ? -1 : (t == 4 || t == 8) ? 2 : 1; }
+static int TabIndex(int t) { return (t == 0 || t == 5) ? 0 : (t == 3 || t == 6 || t == 10) ? -1 : (t == 4 || t == 8 || t == 9) ? 2 : 1; }
 static float Ease(float t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return 1 - (1 - t) * (1 - t) * (1 - t); }   // ease-out cubic
 static float AnimProgress() { return animT0 ? Ease((GetTickCount() - animT0) / kAnimMs) : 1.0f; }
 static float IndicatorPos()
@@ -871,7 +871,7 @@ static void Tabs(float y)
     Round(bar, 7, th.card);
     float segment = (W - 32) / _countof(names);
     float pos = IndicatorPos();
-    bool pill = (tab != 3) || (animT0 && AnimProgress() < 1);
+    bool pill = (TabIndex(tab) >= 0) || (animT0 && AnimProgress() < 1);
     if (pill) {
         float x = 16 + pos * segment;
         Round(D2D1::RectF(x + 3, y + 3, x + segment - 3, y + 29), 5, th.cardHover);
@@ -889,7 +889,7 @@ static void Tabs(float y)
     }
 }
 // live spectrum card at (y), height h: what is playing vs each codec's frequency limit
-static void Spectrum(float y, float h, Codec cur)
+static void Spectrum(float y, float h, const Codec *codec = nullptr)
 {
     using namespace analyzer;
     Update();
@@ -908,8 +908,10 @@ static void Spectrum(float y, float h, Codec cur)
     rt->CreateSolidColorBrush(th.border, &b);
     // zones: up to 24 kHz every codec here (48 kHz streams); 24..48 kHz only LDAC at 96 kHz
     float x24 = X(24000);
-    b->SetColor(D2D1::ColorF(th.accent.r, th.accent.g, th.accent.b, cur == Codec::Ldac ? 0.10f : 0.05f));
-    rt->FillRectangle(D2D1::RectF(x24, top, x1, bottom), b);
+    if (codec) {
+        b->SetColor(D2D1::ColorF(th.accent.r, th.accent.g, th.accent.b, *codec == Codec::Ldac ? 0.10f : 0.05f));
+        rt->FillRectangle(D2D1::RectF(x24, top, x1, bottom), b);
+    }
     // grid: 100 Hz, 1 kHz, 10 kHz
     b->SetColor(D2D1::ColorF(th.text.r, th.text.g, th.text.b, 0.08f));
     for (float hz : { 100.0f, 1000.0f, 10000.0f })
@@ -927,15 +929,17 @@ static void Spectrum(float y, float h, Codec cur)
         rt->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x0 + i * bw + 0.6f, yb, x0 + (i + 1) * bw - 0.6f, bottom), 1, 1), b);
     }
     // limit lines
-    ID2D1StrokeStyle *dash = nullptr;
-    float dashes[] = { 3, 3 };
-    f2d->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_FLAT, D2D1_CAP_STYLE_FLAT, D2D1_CAP_STYLE_FLAT,
-                                                       D2D1_LINE_JOIN_MITER, 10, D2D1_DASH_STYLE_CUSTOM, 0),
-                           dashes, 2, &dash);
-    b->SetColor(D2D1::ColorF(th.text.r, th.text.g, th.text.b, 0.55f));
-    rt->DrawLine(D2D1::Point2F(x24, top), D2D1::Point2F(x24, bottom), b, 1, dash);
-    if (dash)
-        dash->Release();
+    if (codec) {
+        ID2D1StrokeStyle *dash = nullptr;
+        float dashes[] = { 3, 3 };
+        f2d->CreateStrokeStyle(D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_FLAT, D2D1_CAP_STYLE_FLAT, D2D1_CAP_STYLE_FLAT,
+                                                           D2D1_LINE_JOIN_MITER, 10, D2D1_DASH_STYLE_CUSTOM, 0),
+                               dashes, 2, &dash);
+        b->SetColor(D2D1::ColorF(th.text.r, th.text.g, th.text.b, 0.55f));
+        rt->DrawLine(D2D1::Point2F(x24, top), D2D1::Point2F(x24, bottom), b, 1, dash);
+        if (dash)
+            dash->Release();
+    }
     // what is actually there: the top of the music's content
     if (playing && topHz > 1000) {
         b->SetColor(Rgb(0x3CCB7F));
@@ -949,8 +953,10 @@ static void Spectrum(float y, float h, Codec cur)
         float x = X(l.hz);
         Text(l.t, fCardSub, D2D1::RectF(x - 16, bottom + 1, x + 16, bottom + 13), th.sub, DWRITE_TEXT_ALIGNMENT_CENTER);
     }
-    Text(L"AAC · SBC", fCardSub, D2D1::RectF(x24 - 70, top, x24 - 4, top + 12), th.sub, DWRITE_TEXT_ALIGNMENT_TRAILING);
-    Text(L"LDAC", fCardSub, D2D1::RectF(x24 + 2, top, x1 + 6, top + 12), cur == Codec::Ldac ? th.accent : th.sub, DWRITE_TEXT_ALIGNMENT_CENTER);
+    if (codec) {
+        Text(L"AAC · SBC", fCardSub, D2D1::RectF(x24 - 70, top, x24 - 4, top + 12), th.sub, DWRITE_TEXT_ALIGNMENT_TRAILING);
+        Text(L"LDAC", fCardSub, D2D1::RectF(x24 + 2, top, x1 + 6, top + 12), *codec == Codec::Ldac ? th.accent : th.sub, DWRITE_TEXT_ALIGNMENT_CENTER);
+    }
     // readout
     std::wstring line;
     if (!sr)
@@ -967,6 +973,21 @@ static void Spectrum(float y, float h, Codec cur)
     }
     Text(line, fSmall, D2D1::RectF(26, y + h - 20, W - 26, y + h - 4), playing ? th.text : th.sub);
 }
+static const wchar_t *GestureAction(int code)
+{
+    switch (code) {
+    case 0: return L"Nenhuma";
+    case 1: return L"Tocar / pausar";
+    case 2: return L"Faixa anterior";
+    case 3: return L"Próxima faixa";
+    case 4: return L"Assistente de voz";
+    case 6: return L"Controle de ruído";
+    case 11: return L"Aumentar volume";
+    case 12: return L"Diminuir volume";
+    default: return L"Indisponível";
+    }
+}
+
 // The bundled SVG has one absolute M/L/C/Z wordmark path on a yellow field.
 static void BaseusLogo(float x, float y, float width)
 {
@@ -1032,6 +1053,31 @@ static void ShortcutRow(int i, float y)
     AddArea(rect, (Hit)(hShortcutFirst + i));
 }
 
+static void CaseBatteryFooter(int pct)
+{
+    const auto level = pct < 0 || pct > 100 ? std::wstring(L"—") : std::to_wstring(pct) + L"%";
+    const float cx = (W - 24 - TextWidth(level, fSmall)) / 2;
+    const float cy = H - 27;
+    Round(D2D1::RectF(cx,cy-6,cx+17,cy+6), 4, th.sub);
+    Round(D2D1::RectF(cx,cy-2,cx+17,cy-1), 0, th.bg);
+    Round(D2D1::RectF(cx+7,cy+1,cx+10,cy+2.5f), .75f, th.bg);
+    Text(level, fSmall, D2D1::RectF(cx+24,cy-10,W-48,cy+10), th.sub);
+}
+
+static void PanelFooter(bool settings)
+{
+    // footer: Windows Bluetooth settings (left) and our settings (right), same size
+    D2D1_RECT_F btn = D2D1::RectF(14, H - 44, 48, H - 10), set = D2D1::RectF(W - 48, H - 44, W - 14, H - 10);
+    if (Hover(btn))
+        Round(btn, 6, th.cardHover);
+    Icon(ico::Bluetooth, btn, Hover(btn) ? th.text : th.sub, true);
+    AddArea(btn, hBt);
+    if (settings || Hover(set))
+        Round(set, 6, th.cardHover);
+    Icon(ico::Settings, set, (settings) ? th.accent : Hover(set) ? th.text : th.sub, true);
+    AddArea(set, hSettings);
+}
+
 static void Paint(HWND h)
 {
     if (!rt)
@@ -1073,54 +1119,90 @@ static void Paint(HWND h)
         if (rt->EndDraw() == D2DERR_RECREATE_TARGET) { rt->Release(); rt = nullptr; }
         return;
     }
-    if (tab == 5 || tab == 7 || tab == 8) {
+    if (tab == 5 || tab == 7 || tab == 8 || tab == 9 || tab == 10) {
         auto s = baseus::Snapshot();
         pulsing = false;
         DeviceHeader(true, headerBatteryX - 9);
         const bool seen = s.mode >= 0;
         Round(D2D1::RectF(headerTitleX, 40, headerTitleX + 6, 46), 3.f,
-              s.busy ? th.accent : seen ? Rgb(0x3ccb7f) : th.sub);
-        Text(s.busy ? L"Consultando…" : seen ? L"Última leitura · BLE" : L"Sem conexão BLE", fSmall,
+              s.busy || s.warning ? th.accent : seen ? Rgb(0x3ccb7f) : th.sub);
+        Text(s.status, fSmall,
              D2D1::RectF(headerTitleX + 13, 33, headerBatteryX - 8, 54), th.sub);
         BatteryMini(headerBatteryX, 33, 0, s.left, s.leftCharging, true);
         BatteryMini(headerBatteryX + batterySpacing, 33, 1, s.right, s.rightCharging, true);
         rt->SetTransform(D2D1::Matrix3x2F::Translation(0, -kTop));
         Tabs(92);
-        if (tab == 7) {
-            Section(L"Ambiente de cancelamento", 141);
+        const auto &e = s.extras;
+        const bool available = !s.busy && seen;
+        if (tab == 9) {
+            Section(L"Gestos de toque", 139);
+            const wchar_t *layoutNames[] = {L"Duplo",L"Triplo",L"Segurar",L"Simples"};
+            Text(L"Esquerdo", fCardSub, D2D1::RectF(91,166,209,186), th.sub, DWRITE_TEXT_ALIGNMENT_CENTER);
+            Text(L"Direito", fCardSub, D2D1::RectF(215,166,343,186), th.sub, DWRITE_TEXT_ALIGNMENT_CENTER);
+            for (int i = 0; i < 4; ++i) {
+                float y = 193.f + 46*i;
+                Text(layoutNames[i], fSmall, D2D1::RectF(16,y,85,y+40), th.text);
+                for (int side = 0; side < 2; ++side) {
+                    float x = 88.f + side*130;
+                    Chip(D2D1::RectF(x,y,x+125,y+40), GestureAction(e.gesture[i][side]), false,
+                         (Hit)(hEpGesture + 2*i + side), !s.busy && e.gesture[i][side] >= 0);
+                }
+            }
+            Chip(D2D1::RectF(16,395,152,431), L"Voltar aos atalhos", false, hTabKeys, true);
+        } else if (tab == 7) {
+            Section(L"Áudio espacial", 139);
+            const wchar_t *spatial[] = {L"Desligado", L"Música", L"Cinema", L"Jogo"};
+            const char *symbols[] = {ico::Power, ico::Music, ico::Spatial, ico::Game};
+            float width = (W - 32 - 18) / 4;
+            for (int i = 0; i < 4; ++i) {
+                float x = 16 + i * (width + 6);
+                IconChip(D2D1::RectF(x,165,x+width,217), symbols[i], spatial[i], e.spatial == i,
+                         (Hit)(hEpSpatial+i), available && e.spatial >= 0);
+            }
+            Section(L"Controle de ruído", 235);
+            Segmented(261, {L"Normal",L"Cancelamento",L"Transparência"}, s.mode, hBaseusOff, available,
+                      {ico::Headphone,ico::Shield,ico::Ear});
+            Section(L"Ambiente de cancelamento", 313);
             const wchar_t *names[] = {L"Adaptativo", L"Interior", L"Exterior", L"Transporte"};
             const char *icons[] = {ico::Equalizer, ico::Home, ico::Leaf, ico::Bus};
             const int scenes[] = {104,102,103,101};
-            bool available = !s.busy && s.mode >= 0;
             for (int i = 0; i < 4; ++i) {
                 float x = 16 + (i % 2) * ((W - 26) / 2);
-                float y = 171.f + (i / 2) * 52.f;
+                float y = 338.f + (i / 2) * 49.f;
                 IconChip(D2D1::RectF(x,y,x+(W-38)/2,y+46), icons[i], names[i], s.mode == 1 && s.parameter == scenes[i],
                      (Hit)(hBaseusSceneFirst+i), available);
             }
-            Section(L"Intensidade manual", 283);
-            Segmented(315, {L"1", L"2", L"3", L"4", L"5"}, s.mode == 1 && s.parameter <= 5 ? s.parameter-1 : -1,
+            Section(L"Intensidade manual", 451);
+            Segmented(477, {L"1", L"2", L"3", L"4", L"5"}, s.mode == 1 && s.parameter <= 5 ? s.parameter-1 : -1,
                       (Hit)(hBaseusSceneFirst+4), available,
                       {ico::Level1, ico::Level2, ico::Level3, ico::Level4, ico::Level5});
-            Text(s.note, fSmall, D2D1::RectF(16,362,W-16,402), th.sub);
+        } else if (tab == 10) {
+            Section(L"Configurações", 139);
+            Toggle(165, L"Iniciar com o Windows", StartupOn(), hStartup, true, ico::Startup);
+            IconChip(D2D1::RectF(16,215,W-16,260), ico::Refresh, L"Atualizar dados dos fones", false, hBaseusRefresh, !s.busy);
+            IconChip(D2D1::RectF(16,268,W-16,313), ico::Swap, L"Trocar fone vinculado", false, hModels, true);
         } else if (tab == 8) {
-            Section(L"Atalhos de ruído", 141);
+            Section(L"Atalhos de teclado", 141);
             ShortcutRow(shortcuts::CycleNoise, 171);
             for (int i = 0; i < 3; ++i) ShortcutRow(i, 218.f + 47 * i);
             Text(shortcutMessage ? shortcutMessage : editingShortcut >= 0
                  ? L"Ctrl, Alt ou Shift + tecla · Del limpa · Esc cancela"
                  : L"Clique em uma ação para definir seu atalho.",
                  fSmall, D2D1::RectF(16, 371, W-16, 410), th.sub);
+            Section(L"Controles nos fones", 425);
+            IconChip(D2D1::RectF(16,452,W-16,504), ico::Ear, L"Configurar gestos de toque", false, hBaseusExtras, true);
         } else {
-        Section(L"Modo de escuta", 141);
-        Segmented(177, { L"Normal", L"Cancelamento", L"Transparência" }, s.mode, hBaseusOff, !s.busy && s.mode >= 0,
-                  { ico::Headphone, ico::Shield, ico::Ear });
-        Text(s.note.c_str(), fSmall, D2D1::RectF(16, 222, W - 12, 257), th.sub);
-        IconChip(D2D1::RectF(16, 280, W/3-2, 326), ico::Shield, L"Ajustar ANC", false, hBaseusScenes, true);
-        IconChip(D2D1::RectF(W/3+3, 280, 2*W/3-3, 326), ico::Refresh, L"Atualizar", false, hBaseusRefresh, !s.busy);
-        IconChip(D2D1::RectF(2*W/3+2, 280, W - 16, 326), ico::Bluetooth, L"Bluetooth", false, hBt, true);
-        IconChip(D2D1::RectF(16, 527, W - 16, 571), ico::Swap, L"Trocar fone vinculado", false, hModels, true);
+            Section(L"Fones", 139);
+            Toggle(165, L"Modo jogo (baixa latência)", e.game == 1, hEpGame, available && e.game >= 0, ico::Game);
+            Toggle(209, L"LDAC no fone", e.ldac == 1, hEpLdac, available && e.ldac >= 0, ico::Music);
+            Section(L"Espectro do que está tocando", 269);
+            Spectrum(295, 221);
+
+            CaseBatteryFooter(e.caseLevel);
         }
+        if (!s.busy && (!seen || s.warning))
+            Text(s.note, fSmall, D2D1::RectF(16,525,W-16,556), th.sub);
+        PanelFooter(tab == 10);
         if (rt->EndDraw() == D2DERR_RECREATE_TARGET) { rt->Release(); rt = nullptr; }
         return;
     }
@@ -1188,24 +1270,15 @@ static void Paint(HWND h)
     if (hiRes) HiResBadge(hiResX, 12, 30);
 
     // battery
-    int l, r, b;
-    bool lc, rc, bc;
+    int l, r;
+    bool lc, rc;
     {
         std::lock_guard<std::mutex> lk(g.m);
-        l = g.left; r = g.right; b = g.box; lc = g.leftChg; rc = g.rightChg; bc = g.boxChg;
+        l = g.left; r = g.right; lc = g.leftChg; rc = g.rightChg;
     }
-    // earbuds always (dimmed with "—" when unseen); the case only while it reports a level
-    {
-        // the two buds side by side on the left; the case on the right while the buds sit in it
-        // (they charge there) or while it reports a level
-        if (demo) { l = r = 100; lc = rc = false; }
-        BatteryMini(batX, 33, 0, l, lc);
-        BatteryMini(batX + batterySpacing, 33, 1, r, rc);
-        // these earbuds never report the case charge (always 0): shown only if one ever arrives
-        bool inCase = b > 0 && b <= 100;
-        if (inCase)
-            BatteryMini(batX + batterySpacing / 2, 53, 2, b, bc);
-    }
+    if (demo) { l = r = 100; lc = rc = false; }
+    BatteryMini(batX, 33, 0, l, lc);
+    BatteryMini(batX + batterySpacing, 33, 1, r, rc);
 
     rt->SetTransform(D2D1::Matrix3x2F::Translation(0, -kTop));   // below the header
     Tabs(92);
@@ -1272,7 +1345,7 @@ static void Paint(HWND h)
 
         float sy = y + 112 + 34;                     // under the toggles, to the footer
         Section(L"Espectro do que está tocando", sy - 24);
-        Spectrum(sy, H - 56 - sy, cur);
+        Spectrum(sy, H - 56 - sy, &cur);
 
 
 
@@ -1419,16 +1492,7 @@ static void Paint(HWND h)
     }
     rt->SetTransform(D2D1::Matrix3x2F::Translation(0, -kTop));
 
-    // footer: Windows Bluetooth settings (left) and our settings (right), same size
-    D2D1_RECT_F btn = D2D1::RectF(14, H - 44, 48, H - 10), set = D2D1::RectF(W - 48, H - 44, W - 14, H - 10);
-    if (Hover(btn))
-        Round(btn, 6, th.cardHover);
-    Icon(ico::Bluetooth, btn, Hover(btn) ? th.text : th.sub, true);
-    AddArea(btn, hBt);
-    if (tab == 3 || Hover(set))
-        Round(set, 6, th.cardHover);
-    Icon(ico::Settings, set, (tab == 3) ? th.accent : Hover(set) ? th.text : th.sub, true);
-    AddArea(set, hSettings);
+    PanelFooter(tab == 3);
 
     rt->SetTransform(D2D1::Matrix3x2F::Identity());
     if (rt->EndDraw() == D2DERR_RECREATE_TARGET) {
@@ -1455,12 +1519,47 @@ static void Click(Hit hh)
         SetFocus(g_panel);
         return;
     }
+    if (hh >= hEpGame && hh <= hEpGestureLast) {
+        auto snapshot = baseus::Snapshot();
+        if (snapshot.busy) return;
+        baseus::Edit edit;
+        if (hh >= hEpGesture) {
+            edit.feature = baseus::Feature::Gesture;
+            edit.layout = (hh - hEpGesture) / 2;
+            edit.side = (hh - hEpGesture) % 2;
+            HMENU menu = CreatePopupMenu();
+            if (!menu) return;
+            for (int code : {0,1,2,3,4,6,11,12}) {
+                if (edit.layout == 3 && code > 1) continue;
+                AppendMenuW(menu, MF_STRING | (snapshot.extras.Read(edit) == code ? MF_CHECKED : 0),
+                            code + 1, GestureAction(code));
+            }
+            POINT pt;
+            GetCursorPos(&pt);
+            modal = true;
+            int choice = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, 0, g_panel, nullptr);
+            modal = false;
+            DestroyMenu(menu);
+            if (!choice) return;
+            edit.value = choice - 1;
+        } else if (hh >= hEpSpatial) {
+            edit.feature = baseus::Feature::Spatial;
+            edit.value = hh - hEpSpatial;
+        } else {
+            edit.feature = hh == hEpGame ? baseus::Feature::Game : baseus::Feature::Ldac;
+            edit.value = snapshot.extras.Read(edit) == 0;
+        }
+        if (snapshot.extras.Read(edit) >= 0 && snapshot.extras.Read(edit) != edit.value)
+            baseus::Request(-1, false, -1, edit);
+        return;
+    }
     if (hh >= hBaseusSceneFirst && hh <= hBaseusSceneLast) {
         static constexpr int parameters[] = {104, 102, 103, 101, 1, 2, 3, 4, 5};
         baseus::Request(1, false, parameters[hh - hBaseusSceneFirst]);
         return;
     }
     switch (hh) {
+    case hBaseusExtras: SetTab(9); break;
     case hBaseusScenes: SetTab(7); break;
     case hBaseusHome: SetTab(5); break;
     case hTabGeral: SetTab(usingBaseus ? 5 : 0); break;
@@ -1491,7 +1590,7 @@ static void Click(Hit hh)
     }
     case hEqCustom: SetTab(2); break;
     case hTabKeys: SetTab(usingBaseus ? 8 : 4); break;
-    case hSettings: SetTab(tab == 3 ? 0 : 3); break;
+    case hSettings: SetTab(usingBaseus ? (tab == 10 ? 5 : 10) : (tab == 3 ? 0 : 3)); break;
     case hModels: SetTab(6); break;
     case hBaseus: case hQcyModel: {
         DWORD model = hh == hBaseus ? 1 : 0;
@@ -1786,7 +1885,7 @@ static LRESULT CALLBACK PanelProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             return 0;
         }
         if (wp == 3) {
-            if (pulsing || (tab == 0 && GetTickCount() - analyzer::lastAudio < 2500))
+            if (pulsing || ((tab == 0 || tab == 5) && GetTickCount() - analyzer::lastAudio < 2500))
                 InvalidateRect(h, nullptr, FALSE);
             return 0;
         }

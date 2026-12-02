@@ -2,6 +2,6 @@
 #pragma once
 #define QCYD_VERSION_MAJOR 2
 #define QCYD_VERSION_MINOR 3
-#define QCYD_VERSION_PATCH 0
-#define QCYD_VERSION_STR "2.3.0"
-#define QCYD_VERSION_WSTR L"2.3.0"
+#define QCYD_VERSION_PATCH 1
+#define QCYD_VERSION_STR "2.3.1"
+#define QCYD_VERSION_WSTR L"2.3.1"

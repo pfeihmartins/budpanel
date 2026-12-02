@@ -1,6 +1,6 @@
 ﻿# Baseus Bass EP10 Pro no Windows
 
-O perfil público do EP10 Pro associa este modelo à família BP1, por Bluetooth LE. A tabela registra comandos de aplicação descritos para a família e as limitações do perfil específico. A troca no fone físico ainda precisa de validação. O perfil QCY usa outro serviço e outros comandos.
+O perfil público do EP10 Pro associa este modelo à família BP1, por Bluetooth LE. A tabela registra comandos de aplicação descritos para a família e as limitações do perfil específico. No EP10 Pro conectado ao Windows, o painel leu o modo de escuta e as duas baterias. O perfil QCY usa outro serviço e outros comandos.
 
 ## Rotas de controle
 
@@ -8,15 +8,22 @@ Os números da tabela estão em hexadecimal. O aplicativo escreve quadros com pr
 
 | Função | Consulta / escrita | Aplicação no painel |
 |---|---|---|
-| Controle de ruído | 33 / 34 | Implementado. Normal, ANC e transparência. A página **Ajustar ANC** envia os parâmetros adaptativo (68), interior (66), exterior (67), transporte (65) ou intensidade manual (01 a 05). A seleção acompanha o modo e o parâmetro devolvidos por 33. |
-| Bateria | 02 para fones, 27 para estojo | Candidato a leitura. Validar os campos esquerdo/direito, porcentagem zero e disponibilidade de 27 antes de exibir o estojo. |
-| Baixa latência | 23 / 24 | Candidato a alternador de modo jogo com releitura de 23. |
+| Controle de ruído | 33 / 34 | Implementado. Normal, ANC e transparência. A aba **Som** envia os parâmetros adaptativo (68), interior (66), exterior (67), transporte (65) ou intensidade manual (01 a 05). A seleção acompanha o modo e o parâmetro devolvidos por 33. |
+| Bateria | 02 para fones, 27 para estojo | As baterias esquerda e direita são exibidas. O nível do estojo aparece em Geral quando a consulta 27 responde. |
+| Baixa latência | 23 / 24 | Alternador de modo jogo com releitura de 23. |
 | Reforço de graves | 53 / 54 | O perfil prevê desligado ou ligado (00/01). |
 | Áudio espacial | 42 / 43 | O estado 42 identifica desligado, música, cinema ou jogo. O opcode 43 também aparece em rotas de EQ. Usar o contrato e o estado da função selecionada. |
 | Redução de vento | 51 / 52 | Exibir após resposta válida a 51. O último byte indica o estado. |
 | LDAC no fone | 74 / 75 | Exibir após resposta válida a 74. Habilitar o recurso no fone e negociar o codec do áudio no Windows são operações distintas. |
 | Gestos de toque | 21 / 22 | Perfil legado com configuração por gesto, lado e função permitida. Validar a identificação do protocolo antes de escrever. |
 | Localizar fones | escrita 10 | Seleção de lado esquerdo, direito ou ambos e início/parada do som. Validar a parada antes de disponibilizar o botão de emissão. |
+
+## Conferência no EP10 Pro em 1º de dezembro de 2026
+
+- O fone retornou ANC com o parâmetro de transporte e informou 100% de carga nos dois lados.
+- As consultas de modo jogo, áudio espacial e LDAC retornaram estado desligado. A consulta de gestos retornou configurações para os quatro layouts consultados. Modo jogo e LDAC ficam em Geral, áudio espacial em Som e gestos em Atalhos › Configurar gestos de toque. O painel consulta o fone após cada alteração. O teste consultou estados, sem alterar ajustes.
+- Reforço de graves e redução de vento constam no perfil de referência. Nesta sessão, as consultas não receberam resposta com os opcodes correspondentes. A emissão de som para localizar fones não foi acionada.
+- A aba Geral mostra o espectro em tempo real da saída padrão do Windows, calculado no PC pelo mesmo analisador usado no painel QCY.
 
 ## Lacunas do modelo
 
